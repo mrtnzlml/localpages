@@ -110,6 +110,136 @@ html, body { margin: 0; padding: 0; background: #ffffff; }
 .toc a.toc-h3 { padding-left: 22px; font-size: 11px; }
 @media (max-width: 1280px) { .toc { display: none; } }
 
+/* ── Section state labels ──
+   `🔴 **Stale** · 2026-08-17` under a heading becomes a badge on the heading
+   row. Palette reuses the five hues already used by the alert tints above.
+
+   Ready-for-review and Verified are both green in the source convention, so
+   they are told apart two ways that survive greyscale and colour-blindness:
+   icon shape (ring vs check) and fill weight (outline vs tinted). */
+.state-rough-draft { --state-fg: #9a6700; --state-bg: rgba(212, 167, 44, 0.12); --state-br: rgba(154, 103, 0, 0.30); }
+.state-in-progress { --state-fg: #0969da; --state-bg: rgba(9, 105, 218, 0.08);  --state-br: rgba(9, 105, 218, 0.30); }
+.state-ready       { --state-fg: #1a7f37; --state-bg: transparent;              --state-br: rgba(26, 127, 55, 0.45); }
+.state-verified    { --state-fg: #1a7f37; --state-bg: rgba(26, 127, 55, 0.10);  --state-br: rgba(26, 127, 55, 0.30); }
+.state-stale       { --state-fg: #cf222e; --state-bg: rgba(207, 34, 46, 0.08);  --state-br: rgba(207, 34, 46, 0.30); }
+/* Malformed <state-label>. Red like Stale, but dashed — a broken tag should not
+   be mistakable for a legitimate state. */
+.state-error       { --state-fg: #cf222e; --state-bg: rgba(207, 34, 46, 0.08);  --state-br: rgba(207, 34, 46, 0.55); }
+.markdown-body .state-error { border-style: dashed; }
+/* An error badge stands alone in the flow rather than riding a heading. */
+.markdown-body > .state-label.state-error { margin: 0 0 16px; }
+
+/* Only labelled headings become flex rows, so every other heading keeps its
+   stock layout untouched. The permalink anchor is absolutely positioned with an
+   explicit `left`, so it is unaffected by the switch. */
+.markdown-body :is(h1,h2,h3,h4,h5,h6).has-state-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+
+.markdown-body .state-label {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px 3px 8px;
+  border: 1px solid var(--state-br);
+  border-radius: 999px;
+  background: var(--state-bg);
+  color: var(--state-fg);
+  /* Absolute values — the badge must not inherit the heading's size or weight. */
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.markdown-body .state-label-icon { flex: none; display: block; }
+.markdown-body .state-label-date {
+  position: relative;
+  margin-left: 8px;
+  padding-left: 9px;
+  font-weight: 400;
+  opacity: 0.8;
+  font-variant-numeric: tabular-nums;
+}
+/* Hairline divider in the state hue, instead of repeating the source's middot. */
+.markdown-body .state-label-date::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 1px;
+  height: 11px;
+  background: currentColor;
+  opacity: 0.35;
+}
+
+/* Narrow viewports: give the badge its own line rather than squeezing the
+   heading. `display:flex` makes it block-level; `width:max-content` keeps it
+   pill-shaped instead of stretching into a full-width bar. */
+@media (max-width: 767px) {
+  .markdown-body :is(h1,h2,h3,h4,h5,h6).has-state-label { display: block; }
+  .markdown-body .state-label { display: flex; width: max-content; margin-top: 8px; }
+}
+
+/* Document-level tally, injected below the <h1>. */
+.markdown-body .state-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 0 0 24px;
+  padding: 8px 12px;
+  border: 1px solid #d0d7de;
+  border-radius: 8px;
+  background: #f6f8fa;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.markdown-body .state-summary-title {
+  margin-right: 2px;
+  color: #656d76;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.markdown-body .state-summary-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px 2px 7px;
+  border: 1px solid var(--state-br);
+  border-radius: 999px;
+  background: var(--state-bg);
+  color: var(--state-fg);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.markdown-body .state-summary-item .state-label-icon { flex: none; display: block; }
+.markdown-body .state-summary-count { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* TOC mirror: a dot per labelled section turns the sidebar into a health map.
+   inline-block (not flex) so the entry keeps its ellipsis truncation. */
+.toc-state-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--state-fg);
+  vertical-align: middle;
+}
+/* Ready-for-review reads as an outline here too, matching its pill. */
+.toc-state-dot.state-ready { background: transparent; box-shadow: inset 0 0 0 2px var(--state-fg); }
+
 /* Bright yellow for <mark> TODO/TBD highlights */
 .markdown-body mark { background-color: #ffdd33; padding: 0 2px; border-radius: 2px; }
 
@@ -413,6 +543,17 @@ html, body { margin: 0; padding: 0; background: #ffffff; }
     border: 1px solid #d0d7de !important;
   }
   .markdown-body mark { background-color: #ffdd33 !important; }
+  .markdown-body .state-label,
+  .markdown-body .state-summary-item {
+    color: var(--state-fg) !important;
+    background: var(--state-bg) !important;
+    border-color: var(--state-br) !important;
+  }
+  .markdown-body .state-summary {
+    background: #f6f8fa !important;
+    border-color: #d0d7de !important;
+    break-inside: avoid;
+  }
   .markdown-body details > *:not(summary) { display: revert !important; }
   .markdown-body details > summary { list-style: none; cursor: default; }
   .markdown-body details > summary::-webkit-details-marker { display: none; }

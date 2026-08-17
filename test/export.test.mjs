@@ -46,3 +46,18 @@ test('a .md link with no `..` becomes a .html link in export', () => {
   assert.match(html, /href="architecture\.html"/);
   assert.doesNotMatch(html, /href="architecture\.md"/);
 });
+
+test('state labels and their styling survive into the static export', () => {
+  const md = createMarkdownRenderer();
+  const sourceRoot = resolveSourceRoot(FIXTURE);
+  const { entries } = buildExportBundle(md, FIXTURE, sourceRoot, makeBlocker());
+  const html = entries.find(e => e.path === 'states.html').data;
+  // Badge markup rides along with the heading.
+  assert.match(html, /<h2 id="1-overview"[^>]*class="has-state-label"/);
+  assert.match(html, /<span class="state-label state-verified" data-state="verified">/);
+  // Document summary too.
+  assert.match(html, /<div class="state-summary"/);
+  // Styling must be inlined, not linked — the bundle has to work offline.
+  assert.match(html, /--state-fg: #cf222e/);
+  assert.doesNotMatch(html, /<link[^>]*stylesheet/);
+});

@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import hljs from 'highlight.js';
 import { wrapStandaloneImages } from './render.mjs';
+import { reportStateLabelWarnings } from './state-labels.mjs';
 import { renderPage, escHtml } from './page.mjs';
 import { listDocs, buildExportBundle } from './export.mjs';
 import { EXT_TO_LANG, SOURCE_EXTS, MIME } from './constants.mjs';
@@ -166,7 +167,12 @@ export function startServer({ md, file, docsDir, port, sourceRoot, isBlocked, wa
     })();
     if (mdAbs) {
       let body;
-      try { body = wrapStandaloneImages(md.render(fs.readFileSync(mdAbs, 'utf8'))); }
+      try {
+        const renderEnv = {};
+        body = wrapStandaloneImages(md.render(fs.readFileSync(mdAbs, 'utf8'), renderEnv));
+        reportStateLabelWarnings(renderEnv, path.basename(mdAbs),
+          (m) => log(`${C.yellow}warn${C.reset} ${m}`));
+      }
       catch (e) { res.writeHead(500); res.end(String(e)); return; }
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
       res.end(renderPage(body, {

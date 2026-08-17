@@ -42,6 +42,35 @@ Fenced ` ```mermaid ` blocks render to inline SVG in Node, via [`beautiful-merma
 
 `TODO` and `TBD` text inside diagrams gets a yellow stroke automatically — useful for marking unfinished work that should be hard to miss.
 
+### Section state labels
+
+A long-lived document rots unevenly. Mark how far each section can be trusted by putting one element directly below its heading:
+
+```markdown
+## 3. Architecture
+
+<state-label state="stale" date="2026-08-17" />
+```
+
+It is lifted onto the heading row as a badge, counted in a tally under the document title, and mirrored as a dot in the sidebar.
+
+| `state` | Meaning |
+|---|---|
+| `rough-draft` | Written from notes, or still a stub. Checked against nothing. |
+| `in-progress` | Being written or reworked right now. |
+| `ready` | Complete and self-consistent, but not yet checked against the code. |
+| `verified` | Every claim traced to a file, command output, or API response, on the date shown. |
+| `stale` | Was true; the implementation has since moved. Warns the reader off without deleting the content. |
+
+`ready` and `verified` are both green; they're told apart by icon shape and fill weight, not hue alone, so they survive greyscale printing and colour-blindness.
+
+Labels are optional — an unlabelled section means "state not assessed", so a document can adopt the convention one section at a time.
+
+> [!NOTE]
+> This is the one place `localpages` extends beyond GFM. `<state-label>` is a custom element, so github.com and gitlab.com strip it — a labelled document read through their web UI shows the prose but not the badges. Everything else in `localpages` renders the same in both places.
+
+See [`examples/basic/states.md`](examples/basic/states.md) for the full demo.
+
 ### Click-to-anchor headings
 
 Every heading gets a GitHub-compatible slug id. Hovering reveals a `#` permalink at the left margin. Deep-link via fragments: `…/index.html#installation`.
@@ -176,6 +205,30 @@ Code fences tagged ` ```json5 ` are highlighted with the JavaScript grammar so `
 
 Wrap unfinished prose in `<mark>this is TBD</mark>` for a yellow inline highlight. Inside Mermaid diagrams, the literal words `TODO` and `TBD` get a yellow stroke automatically — no markup needed.
 
+### Section state label syntax
+
+| Attribute | Required | Notes |
+|---|---|---|
+| `state` | yes | One of `rough-draft`, `in-progress`, `ready`, `verified`, `stale`. |
+| `date` | no | Rendered verbatim — `localpages` never reformats it. Omit it and no date shows. |
+| `label` | no | Overrides the display text, for custom wording or another language. |
+
+The date is the day the state **last changed**, not the day the text was last edited. Write `date="—"` when that day cannot be established.
+
+Write it as **one self-closing tag on its own line**, directly after a heading. That's a real constraint, not a style preference: `<state-label …></state-label>` and attributes wrapped across several lines both parse as a paragraph rather than an HTML block.
+
+Because the syntax is explicit, mistakes are reported rather than guessed at. A browser renders an unknown element as nothing at all, so each of these prints a warning naming the file and line, *and* marks the spot in the page:
+
+- a `state` that isn't one of the five, or no `state` at all
+- the paired or multi-line form
+- an element that doesn't directly follow a heading
+
+```
+solution.md:75 <state-label> has an unknown state "staale" (expected one of: rough-draft, in-progress, ready, verified, stale)
+```
+
+A `<state-label>` shown inside a fenced code block stays code — detection runs on the parsed document, where a fence is never an HTML block.
+
 ### Standalone images get auto-captioned
 
 ```markdown
@@ -266,7 +319,9 @@ node bin/localpages.mjs examples/basic
 npm test
 ```
 
-Tests are `node:test` snapshots over fixtures in `examples/basic`. The whole codebase is around 2 000 lines (≈ 1 000 ESM, 400 client JS, 440 CSS, 180 tests).
+Tests are `node:test` snapshots over fixtures in `examples/basic`. The whole codebase is around 2 800 lines (≈ 1 240 ESM, 425 client JS, 575 CSS, 560 tests).
+
+The client-side tests in `test/toc.test.mjs` drive a real headless Chrome (via `--dump-dom`) rather than a DOM shim, so the assertions run against a browser instead of a stub. Chrome is not a dependency — those tests skip when it isn't found. Override the path with `CHROME_BIN=/path/to/chrome npm test`.
 
 ---
 

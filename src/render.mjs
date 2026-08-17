@@ -6,6 +6,7 @@ import alerts from 'markdown-it-github-alerts';
 import anchor from 'markdown-it-anchor';
 import { renderMermaidSVG } from 'beautiful-mermaid';
 import hljs from 'highlight.js';
+import stateLabels from './state-labels.mjs';
 
 // JSON5 fenced blocks (JSON-with-comments) are highlighted with the JS grammar
 // so `//` comments render cleanly. Other tags pass through to highlight.js.
@@ -64,6 +65,9 @@ export function createMarkdownRenderer() {
         .trim()
         .replace(/\s+/g, '-'),
     })
+    // Must come after `anchor` — the state-label rule relies on heading ids
+    // already being assigned so a badge can never shift a slug.
+    .use(stateLabels)
     // Disable the typographer "replacements" rule so technical text like "(c)",
     // "(r)", "(tm)" stays literal instead of becoming ©/®/™. Smart quotes (the
     // other half of typographer: true) remain enabled.

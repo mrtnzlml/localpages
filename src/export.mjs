@@ -7,6 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { wrapStandaloneImages, hljs } from './render.mjs';
+import { reportStateLabelWarnings } from './state-labels.mjs';
 import { renderPage } from './page.mjs';
 import { makeZip } from './zip.mjs';
 import { EXT_TO_LANG, SOURCE_EXTS } from './constants.mjs';
@@ -79,7 +80,9 @@ function highlightSourceFile(absPath) {
 // Render a single Markdown file into a self-contained HTML page.
 function renderMarkdownForExport(md, mdAbsPath, sourceRoot, isBlocked, docs) {
   const src = fs.readFileSync(mdAbsPath, 'utf8');
-  const body = wrapStandaloneImages(md.render(src, { forExport: true }));
+  const renderEnv = { forExport: true };
+  const body = wrapStandaloneImages(md.render(src, renderEnv));
+  reportStateLabelWarnings(renderEnv, path.basename(mdAbsPath));
 
   // Embed every referenced source file as a hidden <template>. The viewer
   // script reads from these instead of hitting the network.

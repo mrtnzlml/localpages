@@ -7,10 +7,26 @@
   headings.forEach(function(h) {
     var a = document.createElement('a');
     a.href = '#' + h.id;
-    // Strip the leading '#' anchor symbol injected by markdown-it-anchor
-    a.textContent = h.textContent.replace(/^#\s*/, '');
-    a.title = a.textContent;
+
+    // Read the title from a clone with the permalink symbol and the state badge
+    // stripped out. Both live *inside* the heading, so a plain h.textContent
+    // would read "# 3. ArchitectureStale2026-08-17".
+    var clone = h.cloneNode(true);
+    clone.querySelectorAll('.anchor, .state-label').forEach(function(n) { n.remove(); });
+    var title = clone.textContent.trim();
+
+    a.textContent = title;
+    a.title = title;
     a.className = 'toc-' + h.tagName.toLowerCase();
+
+    // Mirror the section's state as a dot, so the sidebar doubles as an
+    // at-a-glance health map of the document.
+    var badge = h.querySelector('.state-label');
+    if (badge) {
+      var dot = document.createElement('span');
+      dot.className = 'toc-state-dot state-' + badge.getAttribute('data-state');
+      a.prepend(dot);
+    }
     nav.appendChild(a);
   });
   document.body.prepend(nav);
